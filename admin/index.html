@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>NetBliss Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0A0A; --panel:#131313; --panel2:#1B1B1B; --line:#262626; --line2:#333;
+  --text:#FFFFFF; --muted:#A3A3A3; --dim:#6E6E6E;
+  --red:#F20000; --red2:#B80000; --redsoft:rgba(242,0,0,.14);
+  --ok:#2ECC71; --warn:#F5B700; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:#FF5A4F}
+.hidden{display:none!important}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:9px 14px;border-radius:999px;cursor:pointer;font-weight:500;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{background:#242424}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #FF5A4F;outline-offset:2px}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.red:hover{background:var(--red2)}
+.btn.ghost{background:transparent}
+.btn.danger{background:transparent;border-color:#5A1A1A;color:#FF6B6B}
+.btn.danger:hover{background:#2A0E0E}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:17px;height:17px}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#fff;color:var(--red);font-size:12px;font-weight:700}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label{font-size:13px;color:var(--muted);font-weight:500}
+.input,textarea.input{width:100%;background:#0E0E0E;border:1px solid var(--line2);border-radius:10px;padding:11px 12px;color:var(--text);outline:none}
+.input:focus{border-color:#555}
+textarea.input{resize:vertical;min-height:90px;line-height:1.5}
+.hint{font-size:12.5px;color:var(--dim);line-height:1.5}
+.row{display:flex;gap:12px}
+.row>*{flex:1}
+
+/* ---------- connect ---------- */
+#connect{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:28px;width:100%;max-width:460px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.logo{width:42px;height:42px;border-radius:11px;background:var(--red);display:flex;align-items:center;justify-content:center;flex:none}
+.logo svg{width:20px;height:20px;margin-left:3px}
+.brand h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.2px}
+.brand h1 span{color:var(--red)}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.steps{margin:0 0 20px;padding:14px 16px 14px 34px;background:#0E0E0E;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:13.5px;line-height:1.7}
+.err{color:#FF6B6B;font-size:13.5px;margin-top:8px;min-height:18px}
+
+/* ---------- app ---------- */
+header.top{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topin{max-width:1320px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.topin .brand{margin:0;flex:1;min-width:0}
+.topin .brand h1{font-size:18px}
+.repo{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{display:flex;gap:8px;align-items:center}
+main{max-width:1320px;margin:0 auto;padding:18px 16px 80px}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.search{flex:1;min-width:200px;position:relative}
+.search input{padding-left:38px;border-radius:999px;background:var(--panel)}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--dim)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:transparent;color:var(--muted);padding:6px 13px;border-radius:999px;cursor:pointer;font-size:13.5px}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.stats{color:var(--dim);font-size:13px;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.m{cursor:pointer;position:relative;border-radius:12px;outline:none}
+.m .p{aspect-ratio:2/3;border-radius:12px;background:#1C1C1C center/cover no-repeat;position:relative;overflow:hidden;border:1px solid var(--line)}
+.m:hover .p,.m:focus-visible .p{border-color:#555}
+.m .t{margin-top:8px;font-size:13.5px;font-weight:500;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.m .y{font-size:12px;color:var(--dim);margin-top:2px}
+.tags{position:absolute;left:6px;top:6px;display:flex;gap:4px;flex-wrap:wrap}
+.tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;background:var(--red);color:#fff;letter-spacing:.3px}
+.tag.bb{background:#F5C518;color:#000}
+.tag.hid{background:#333;color:#ccc}
+.dirty{position:absolute;right:7px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px #000}
+.m.isHidden .p{opacity:.35}
+.empty{color:var(--dim);text-align:center;padding:60px 0}
+.noposter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px;text-align:center;padding:10px}
+
+/* ---------- drawer / modal ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:41;display:flex;flex-direction:column}
+.dh{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-size:18px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db{flex:1;overflow:auto;padding:20px}
+.df{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--line);align-items:center}
+.df .sp{flex:1}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);background:var(--panel2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.iconbtn svg{width:18px;height:18px}
+.sec{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:22px 0 12px;font-weight:600}
+.quick{background:#0E0E0E;border:1px dashed var(--line2);border-radius:12px;padding:14px;margin-bottom:6px}
+.quick summary{cursor:pointer;color:var(--muted);font-weight:500}
+.ytrow{display:flex;gap:12px;align-items:flex-start}
+.ytthumb{width:130px;aspect-ratio:16/9;border-radius:8px;background:#1C1C1C center/cover;flex:none;border:1px solid var(--line)}
+.ytinfo{font-size:13px;color:var(--muted);line-height:1.6}
+.ok{color:var(--ok)} .bad{color:#FF6B6B} .warn{color:var(--warn)}
+.gchips{display:flex;flex-wrap:wrap;gap:8px}
+.cast{display:flex;flex-direction:column;gap:8px}
+.crow{display:flex;gap:8px;align-items:center}
+.crow .input{padding:9px 10px}
+.crow .x{width:34px;height:34px;flex:none;border-radius:8px;border:1px solid var(--line2);background:transparent;cursor:pointer;color:var(--muted)}
+.posterbox{display:flex;gap:16px;align-items:flex-start}
+.pprev{width:120px;aspect-ratio:2/3;border-radius:10px;background:#1C1C1C center/cover;border:1px solid var(--line);flex:none;position:relative}
+.drop{flex:1;border:1.5px dashed var(--line2);border-radius:12px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;font-size:13.5px;line-height:1.6}
+.drop.over{border-color:var(--red);background:var(--redsoft)}
+.toggles{display:flex;flex-direction:column;gap:10px}
+.tog{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.tog input{width:18px;height:18px;accent-color:var(--red)}
+.tog b{font-weight:500}
+.tog small{display:block;color:var(--dim);font-size:12.5px}
+.order{display:flex;gap:8px;flex-wrap:wrap}
+
+/* import */
+.imp{width:min(980px,100%)}
+.itable{width:100%;border-collapse:collapse;font-size:13.5px}
+.itable td,.itable th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.itable th{color:var(--dim);font-weight:500;font-size:12px}
+.ith{width:40px;aspect-ratio:2/3;border-radius:5px;background:#1C1C1C center/cover}
+.st{font-size:12px;padding:3px 8px;border-radius:6px;display:inline-block}
+.st.g{background:rgba(46,204,113,.12);color:var(--ok)}
+.st.y{background:rgba(245,183,0,.12);color:var(--warn)}
+.st.r{background:rgba(255,80,80,.12);color:#FF6B6B}
+
+/* progress / toast */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.prog{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px;width:min(420px,100%);text-align:center}
+.bar{height:6px;background:#262626;border-radius:3px;overflow:hidden;margin:16px 0 10px}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .2s}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1E1E1E;border:1px solid var(--line2);padding:12px 18px;border-radius:12px;z-index:70;max-width:calc(100% - 32px);font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+@media (max-width:720px){
+  .actions .lbl{display:none}
+  .actions .btn{padding:9px 11px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+  .row{flex-direction:column;gap:0}
+  .ytthumb{width:100px}
+  .pprev{width:96px}
+  .stats{width:100%;margin-left:0}
+  .hide-sm{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= CONNECT ================= -->
+<section id="connect" class="hidden">
+  <div class="card">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 4l14 8-14 8z"/></svg></div>
+      <div><h1>Net<span>Bliss</span> Admin</h1><p>Movies add karo — app khud update ho jayegi</p></div>
+    </div>
+    <ol class="steps">
+      <li>GitHub token sirf aapke is browser mein save hota hai.</li>
+      <li>Token ko kabhi kisi ke saath share na karein.</li>
+    </ol>
+    <div class="field"><label for="cOwner">GitHub username</label><input id="cOwner" class="input" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label for="cRepo">Data repo</label><input id="cRepo" class="input" value="netbliss-data" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label for="cToken">GitHub token</label><input id="cToken" class="input" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false"></div>
+    <button id="cGo" class="btn red" style="width:100%;justify-content:center;padding:12px">Connect</button>
+    <div id="cErr" class="err"></div>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<section id="app" class="hidden">
+  <header class="top">
+    <div class="topin">
+      <div class="brand">
+        <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 4l14 8-14 8z"/></svg></div>
+        <div style="min-width:0"><h1>Net<span>Bliss</span> Admin</h1><div class="repo" id="repoLbl"></div></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="bImport" title="Drive wali .txt + poster files ek saath daalo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg><span class="lbl">Import files</span></button>
+        <button class="btn" id="bAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Add movie</span></button>
+        <button class="btn red" id="bPublish" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg><span class="lbl">Publish</span><span class="badge hidden" id="dirtyN">0</span></button>
+        <button class="iconbtn" id="bMenu" title="Disconnect" aria-label="Disconnect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" class="input" placeholder="Search movies, actors…"></div>
+      <div class="chips" id="filters"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="empty">Koi movie nahi mili.</div>
+  </main>
+</section>
+
+<!-- ================= EDITOR ================= -->
+<div id="edScrim" class="scrim hidden"></div>
+<aside id="ed" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <div class="dh">
+    <h2 id="edTitle">Movie</h2>
+    <button class="iconbtn" id="edClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="db">
+    <details class="quick" id="quick">
+      <summary>Jaldi bharo: client wali .txt ka poora text yahan paste karo</summary>
+      <div style="margin-top:12px">
+        <textarea id="fPaste" class="input" rows="6" placeholder="<iframe ... youtube.com/embed/...>&#10;Movie Name: ...&#10;Description: ...&#10;Actors and Their Roles ..."></textarea>
+        <button class="btn" id="fPasteGo" style="margin-top:10px">Fill fields</button>
+        <span class="hint" id="fPasteMsg" style="margin-left:8px"></span>
+      </div>
+    </details>
+
+    <div class="sec">Basic</div>
+    <div class="row">
+      <div class="field" style="flex:3"><label for="fTitle">Movie name *</label><input id="fTitle" class="input"></div>
+      <div class="field" style="flex:1"><label for="fYear">Year</label><input id="fYear" class="input" inputmode="numeric" maxlength="4"></div>
+    </div>
+
+    <div class="field">
+      <label for="fYt">YouTube link / embed code *</label>
+      <input id="fYt" class="input" placeholder="https://youtu.be/...  ya  <iframe ...>  ya sirf ID" spellcheck="false">
+      <div class="ytrow" style="margin-top:8px">
+        <div class="ytthumb" id="ytThumb"></div>
+        <div class="ytinfo" id="ytInfo">Video ID: —</div>
+      </div>
+    </div>
+    <div class="field" style="max-width:220px"><label for="fStart">Start from (seconds)</label><input id="fStart" class="input" inputmode="numeric" placeholder="0"></div>
+
+    <div class="sec">Genres</div>
+    <div class="gchips" id="fGenres"></div>
+
+    <div class="sec">Description</div>
+    <div class="field"><textarea id="fDesc" class="input" rows="6"></textarea></div>
+
+    <div class="sec">Actors</div>
+    <div class="cast" id="fCast"></div>
+    <button class="btn ghost" id="fCastAdd" style="margin-top:10px">+ Add actor</button>
+
+    <div class="sec">Poster</div>
+    <div class="posterbox">
+      <div class="pprev" id="pPrev"><div class="noposter" id="pNone">No poster<br>(YouTube thumbnail)</div></div>
+      <div style="flex:1">
+        <label class="drop" id="pDrop">
+          <input type="file" id="pFile" accept="image/*" class="hidden">
+          <b>Poster choose karo</b> ya yahan drop karo<br><span class="hint">Portrait (2:3) best hai. Khud chhota ho jata hai.</span>
+        </label>
+        <button class="btn ghost" id="pClear" style="margin-top:10px">Remove poster</button>
+      </div>
+    </div>
+
+    <div class="sec">Show in app</div>
+    <div class="toggles">
+      <label class="tog"><input type="checkbox" id="fHero"><div><b>Hero slider</b><small>Home ke upar bade slider mein</small></div></label>
+      <label class="tog"><input type="checkbox" id="fBB"><div><b>Blockbuster</b><small>Home par "Blockbusters" line mein</small></div></label>
+      <label class="tog"><input type="checkbox" id="fHidden"><div><b>Hidden</b><small>App se chhupa do (DMCA notice ya video hat jaye to)</small></div></label>
+    </div>
+
+    <div class="sec">Position</div>
+    <div class="order">
+      <button class="btn" data-move="top">Move to top</button>
+      <button class="btn" data-move="up">Move up</button>
+      <button class="btn" data-move="down">Move down</button>
+      <button class="btn" data-move="bottom">Move to bottom</button>
+    </div>
+    <div class="hint" id="posLbl" style="margin-top:8px"></div>
+  </div>
+  <div class="df">
+    <button class="btn danger" id="edDel">Delete</button>
+    <div class="sp"></div>
+    <button class="btn ghost" id="edCancel">Cancel</button>
+    <button class="btn red" id="edSave">Save</button>
+  </div>
+</aside>
+
+<!-- ================= IMPORT ================= -->
+<div id="imScrim" class="scrim hidden"></div>
+<aside id="im" class="drawer imp hidden" role="dialog" aria-modal="true" aria-labelledby="imTitle">
+  <div class="dh">
+    <h2 id="imTitle">Import movies</h2>
+    <button class="iconbtn" id="imClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="db">
+    <label class="drop" id="imDrop" style="display:block;padding:28px">
+      <input type="file" id="imFile" multiple accept=".txt,image/*" class="hidden">
+      <b>Drive wali files yahan drop karo</b> ya click karke choose karo<br>
+      <span class="hint">Har movie ki .txt (embed code, description, actors) aur same naam ka poster (.jpg / .png). Bohat saari files ek saath chal jati hain.</span>
+    </label>
+    <div id="imList" style="margin-top:18px"></div>
+  </div>
+  <div class="df">
+    <span class="hint" id="imSum"></span>
+    <div class="sp"></div>
+    <button class="btn ghost" id="imCancel">Cancel</button>
+    <button class="btn red" id="imGo" disabled>Add movies</button>
+  </div>
+</aside>
+
+<!-- ================= PROGRESS ================= -->
+<div id="ov" class="overlay hidden"><div class="prog"><b id="ovT">Publishing…</b><div class="bar"><i id="ovB"></i></div><div class="hint" id="ovS"></div></div></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const GENRES = [
+  [28, 'Action'], [35, 'Comedy'], [10749, 'Romance'], [27, 'Horror'], [53, 'Thriller'], [80, 'Crime'],
+  [18, 'Drama'], [14, 'Fantasy'], [878, 'Sci-Fi'], [16, 'Animation'], [10751, 'Family'], [12, 'Adventure'], [10402, 'Music'],
+];
+const GNAME = Object.fromEntries(GENRES);
+
+// ---------------- state ----------------
+const LS = 'netbliss_admin_v1';
+let cfg = {};
+try { cfg = JSON.parse(localStorage.getItem(LS) || '{}'); } catch { cfg = {}; }
+let movies = [];        // working copy
+let remoteSha = null;   // catalog file sha
+let catPath = 'catalog.dat'; // code wali list
+let hasPlain = false;   // purani plain catalog.json abhi repo mein hai?
+let meta = {};
+const pending = {};     // path -> { b64, url }
+const dirtyIds = new Set();
+let structureDirty = false; // delete / reorder
+let filter = 'all';
+
+const toast = (msg, ms = 3200) => { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), ms); };
+const rawBase = () => `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/main`;
+const posterUrl = (m) => {
+  if (!m.poster) return m.youtubeId ? `https://i.ytimg.com/vi/${m.youtubeId}/hqdefault.jpg` : '';
+  if (pending[m.poster]) return pending[m.poster].url;
+  return /^https?:/.test(m.poster) ? m.poster : `${rawBase()}/${m.poster}?v=${meta.version || 1}`;
+};
+const changes = () => dirtyIds.size + (structureDirty ? 1 : 0);
+const markDirty = (id) => { if (id) dirtyIds.add(id); updateDirty(); };
+function updateDirty() {
+  const n = changes();
+  $('bPublish').disabled = n === 0;
+  $('dirtyN').textContent = dirtyIds.size || n;
+  $('dirtyN').classList.toggle('hidden', n === 0);
+}
+window.addEventListener('beforeunload', (e) => { if (changes()) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------------- GitHub API ----------------
+async function gh(path, opts = {}) {
+  const res = await fetch(`https://api.github.com${path}`, {
+    ...opts,
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(opts.headers || {}),
+    },
+  });
+  if (!res.ok) {
+    let m = `${res.status}`;
+    try { m += ' ' + (await res.json()).message; } catch {}
+    const err = new Error(m); err.status = res.status; throw err;
+  }
+  if (res.status === 204) return null;
+  const ct = res.headers.get('content-type') || '';
+  return ct.includes('json') ? res.json() : res.text();
+}
+const enc = (str) => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const dec = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, '')), (c) => c.charCodeAt(0)));
+const R = () => `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+
+// ---- list ko code mein badalna (app mein src/api/codec.js isay wapis padhta hai) ----
+const CK = new TextEncoder().encode(['nB', '!x9', '#Za', 'reef', '@26', '$Mv', 'q7'].join(''));
+const mix = (b) => { const o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b[i] ^ CK[i % CK.length] ^ ((i * 31 + 7) & 255); return o; };
+const bytesToB64 = (b) => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const encodeCatalog = (obj) => 'NBX1' + bytesToB64(mix(new TextEncoder().encode(JSON.stringify(obj))));
+const decodeCatalog = (text) => {
+  const t = String(text).trim();
+  if (!t.startsWith('NBX1')) return JSON.parse(t);
+  const raw = Uint8Array.from(atob(t.slice(4)), (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(mix(raw)));
+};
+async function getFile(path) {
+  const f = await gh(`${R()}/contents/${path}?ref=main`);
+  let text = f.content ? dec(f.content) : '';
+  if (!text) text = await gh(`${R()}/contents/${path}?ref=main`, { headers: { Accept: 'application/vnd.github.raw' } });
+  return { sha: f.sha, text: typeof text === 'string' ? text : JSON.stringify(text) };
+}
+
+async function loadCatalog() {
+  let f;
+  try { f = await getFile('catalog.dat'); catPath = 'catalog.dat'; }
+  catch (e) { if (e.status !== 404) throw e; f = await getFile('catalog.json'); catPath = 'catalog.json'; }
+  if (catPath === 'catalog.json') hasPlain = true;
+  else { try { await gh(`${R()}/contents/catalog.json?ref=main`); hasPlain = true; } catch { hasPlain = false; } }
+  remoteSha = f.sha;
+  const c = decodeCatalog(f.text);
+  meta = { app: c.app || 'NetBliss', version: c.version, updatedAt: c.updatedAt };
+  movies = Array.isArray(c.movies) ? c.movies : [];
+}
+
+// ---------------- connect ----------------
+async function connect() {
+  $('cErr').textContent = '';
+  cfg = { owner: $('cOwner').value.trim(), repo: $('cRepo').value.trim(), token: $('cToken').value.trim() };
+  if (!cfg.owner || !cfg.repo || !cfg.token) { $('cErr').textContent = 'Teeno cheezein bharo.'; return; }
+  $('cGo').disabled = true; $('cGo').textContent = 'Connecting…';
+  try {
+    const r = await gh(R());
+    if (!r.permissions || !r.permissions.push) throw new Error('Is token ke paas repo mein likhne ki ijazat nahi (Contents: Read and write chahiye).');
+    await loadCatalog();
+    localStorage.setItem(LS, JSON.stringify(cfg));
+    showApp();
+  } catch (e) {
+    $('cErr').textContent = e.status === 401 ? 'Token ghalat ya expire ho gaya.' : e.status === 404 ? 'Repo nahi mila — username / repo naam check karo, aur token ko is repo ki access do.' : (e.message || 'Connect nahi hua.');
+  } finally { $('cGo').disabled = false; $('cGo').textContent = 'Connect'; }
+}
+$('cGo').onclick = connect;
+$('cToken').addEventListener('keydown', (e) => { if (e.key === 'Enter') connect(); });
+$('bMenu').onclick = () => {
+  if (changes() && !confirm('Unsaved changes hain. Phir bhi disconnect karein?')) return;
+  localStorage.removeItem(LS); location.reload();
+};
+
+function showConnect(msg) {
+  $('app').classList.add('hidden'); $('connect').classList.remove('hidden');
+  const host = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '';
+  $('cOwner').value = cfg.owner || host || '';
+  if (cfg.repo) $('cRepo').value = cfg.repo;
+  if (msg) $('cErr').textContent = msg;
+}
+function showApp() {
+  $('connect').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('repoLbl').textContent = `${cfg.owner}/${cfg.repo}` + (meta.updatedAt ? ` · last publish ${new Date(meta.updatedAt).toLocaleString()}` : '');
+  renderFilters(); render(); updateDirty();
+}
+
+// ---------------- grid ----------------
+const FILTERS = [['all', 'All'], ['hero', 'Hero'], ['blockbuster', 'Blockbuster'], ['hidden', 'Hidden'], ['noposter', 'No poster']];
+function renderFilters() {
+  $('filters').innerHTML = FILTERS.map(([k, l]) => `<button class="chip${filter === k ? ' on' : ''}" data-f="${k}">${l}</button>`).join('');
+}
+$('filters').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; renderFilters(); render(); };
+$('q').oninput = () => render();
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const list = movies.filter((m) => {
+    if (filter === 'hero' && !m.hero) return false;
+    if (filter === 'blockbuster' && !m.blockbuster) return false;
+    if (filter === 'hidden' && !m.hidden) return false;
+    if (filter === 'noposter' && m.poster) return false;
+    if (!q) return true;
+    return (m.title || '').toLowerCase().includes(q) || String(m.year).includes(q) || (m.cast || []).some((c) => (c.name || '').toLowerCase().includes(q));
+  });
+  const vis = movies.filter((m) => !m.hidden).length;
+  $('stats').textContent = `${vis} live · ${movies.length - vis} hidden`;
+  $('empty').classList.toggle('hidden', list.length > 0);
+  $('grid').innerHTML = list.map((m) => {
+    const tags = [m.hero ? '<span class="tag">HERO</span>' : '', m.blockbuster ? '<span class="tag bb">BB</span>' : '', m.hidden ? '<span class="tag hid">HIDDEN</span>' : ''].join('');
+    const u = posterUrl(m);
+    return `<div class="m${m.hidden ? ' isHidden' : ''}" tabindex="0" data-id="${esc(m.id)}">
+      <div class="p" style="background-image:url('${esc(u)}')">${!u ? '<div class="noposter">No poster</div>' : ''}<div class="tags">${tags}</div>${dirtyIds.has(m.id) ? '<i class="dirty" title="Unsaved"></i>' : ''}</div>
+      <div class="t">${esc(m.title)}</div><div class="y">${esc(m.year || '')}${m.genreIds?.length ? ' · ' + esc(m.genreIds.map((g) => GNAME[g]).filter(Boolean).slice(0, 2).join(', ')) : ''}</div></div>`;
+  }).join('');
+}
+$('grid').onclick = (e) => { const c = e.target.closest('[data-id]'); if (c) openEditor(c.dataset.id); };
+$('grid').onkeydown = (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-id]'); if (c) openEditor(c.dataset.id); } };
+
+// ---------------- parsing ----------------
+function ytFrom(text) {
+  const t = String(text || '').trim();
+  const m = t.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(t) ? t : '';
+}
+function startFrom(text) { const m = String(text || '').match(/[?&](?:amp;)?(?:start|t)=(\d+)/); return m ? +m[1] : 0; }
+function splitTitle(name) {
+  let t = String(name || '').replace(/#U00a0/gi, ' ').replace(/\u00a0/g, ' ').replace(/\.(txt|jpe?g|png|webp)$/i, '').trim();
+  let year = '';
+  const ym = t.match(/\((?:[^()]*?[\s-])?((?:19|20)\d{2})\)?\s*\.?$/) || t.match(/\b((?:19|20)\d{2})\)?\s*\.?$/);
+  if (ym) { year = ym[1]; t = t.slice(0, ym.index).trim(); }
+  t = t.replace(/[\s\-–(]+$/, '').replace(/\s{2,}/g, ' ').trim();
+  if (t && t === t.toLowerCase()) t = t.replace(/\b\w/g, (c) => c.toUpperCase());
+  return { title: t, year };
+}
+const CAST_HDR = /^(main\s+)?(actors?|cast)\b|^actors ke name|^main cast|^voice cast|^special appearances?$/i;
+const ROLE = /^[-•*]?\s*(role|character|plays)\s*[:\-]?\s*/i;
+function parseTxt(raw, fileName) {
+  const t = String(raw).replace(/\r/g, '').replace(/\u00a0/g, ' ');
+  const out = { youtubeId: ytFrom(t), start: startFrom(t), title: '', year: '', overview: '', cast: [] };
+  const lines = t.split('\n').map((l) => l.trim());
+  let nameIdx = lines.findIndex((l) => /^movie name\s*:/i.test(l));
+  const nm = nameIdx >= 0 ? lines[nameIdx].replace(/^movie name\s*:\s*/i, '') : '';
+  Object.assign(out, splitTitle(nm || fileName || ''));
+  if (!out.year && fileName) out.year = splitTitle(fileName).year;
+  const hasDesc = lines.some((l) => /^description\s*:?/i.test(l));
+  let mode = null, castStart = -1; const desc = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (!hasDesc && i === nameIdx) { mode = 'd'; continue; }
+    if (/^description\s*:?/i.test(l)) { mode = 'd'; const rest = l.replace(/^description\s*:?\s*/i, ''); if (rest) desc.push(rest); continue; }
+    if (mode === 'd') {
+      if (CAST_HDR.test(l) && l.length < 60) { castStart = i + 1; break; }
+      if (/^(director|writers?|stars?)\s*:/i.test(l) || /<iframe/i.test(l)) continue;
+      if (l) desc.push(l);
+    }
+  }
+  out.overview = desc.join(' ').replace(/\s+/g, ' ').trim();
+  if (castStart > 0) {
+    for (const l of lines.slice(castStart)) {
+      if (!l) continue;
+      if (CAST_HDR.test(l) && l.length < 60) continue;
+      if (ROLE.test(l)) { const r = l.replace(ROLE, '').trim(); const last = out.cast[out.cast.length - 1]; if (last && !last.role) last.role = r; continue; }
+      let name = l.replace(/^\d+\s*[.)]?\s*/, '').trim(), role = '';
+      if (name.includes(' — ')) [name, role] = name.split(' — ', 2).map((x) => x.trim());
+      if (!name || name.length > 40 || /\.$/.test(name)) continue;
+      out.cast.push({ name, role });
+    }
+  }
+  out.cast = out.cast.slice(0, 14).map((c) => ({ name: c.name, role: (c.role || '').split(' — ')[0].replace(/\.$/, '').trim() }));
+  return out;
+}
+const GUESS = [
+  [28, /\b(action|fight|fights|battle|revenge|army|soldier|cop|police|war|rescue|villain|gangster|mafia|hitman|fearless)\b/gi],
+  [35, /\b(comedy|comic|funny|hilarious|laugh|humou?r|prank)\b/gi],
+  [10749, /\b(love|romance|romantic|girlfriend|sweetheart|marry|marriage|wedding|lovers?)\b/gi],
+  [27, /\b(horror|ghost|haunted|zombies?|demon|possessed)\b/gi],
+  [53, /\b(thriller|suspense|mystery|murder|killer|kidnap\w*|conspiracy|chase)\b/gi],
+  [80, /\b(crime|criminal|gangster|drugs?|mafia|smuggl\w*|underworld|heist)\b/gi],
+  [16, /\b(animated|animation|cartoon)\b/gi],
+  [10751, /\b(family|kids|children)\b/gi],
+  [14, /\b(magic|magical|fantasy|superhero|supernatural|spirit|myth\w*)\b/gi],
+  [878, /\b(robot|science|scientist|future|sci-fi|alien|virus)\b/gi],
+  [18, /\b(drama|emotional|struggles?|journey|sacrifice)\b/gi],
+];
+function guessGenres(text) {
+  const s = String(text || '');
+  const sc = GUESS.map(([id, re]) => [id, (s.match(re) || []).length]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const ids = sc.slice(0, 3).map(([id]) => id);
+  return ids.length ? ids : [18];
+}
+
+// ---------------- images ----------------
+async function toPoster(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Image nahi khuli')); i.src = url; });
+    const w = Math.min(500, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h);
+    const dataUrl = c.toDataURL('image/jpeg', 0.82);
+    return { url: dataUrl, b64: dataUrl.split(',')[1] };
+  } finally { URL.revokeObjectURL(url); }
+}
+const newId = () => 'm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const posterPath = (id) => `posters/${id}-${Date.now().toString(36)}.jpg`;
+
+// ---------------- editor ----------------
+let cur = null, curNew = false, curPoster = null; // curPoster: {path, b64, url} | 'clear' | null
+function openEditor(id) {
+  curNew = !id;
+  cur = id ? JSON.parse(JSON.stringify(movies.find((m) => m.id === id))) : { id: newId(), title: '', year: '', youtubeId: '', genreIds: [], overview: '', cast: [], addedAt: new Date().toISOString() };
+  curPoster = null;
+  $('edTitle').textContent = curNew ? 'Add movie' : cur.title;
+  $('fTitle').value = cur.title || ''; $('fYear').value = cur.year || '';
+  $('fYt').value = cur.youtubeId || ''; $('fStart').value = cur.start || '';
+  $('fDesc').value = cur.overview || ''; $('fPaste').value = ''; $('fPasteMsg').textContent = '';
+  $('fHero').checked = !!cur.hero; $('fBB').checked = !!cur.blockbuster; $('fHidden').checked = !!cur.hidden;
+  $('quick').open = curNew;
+  $('edDel').classList.toggle('hidden', curNew);
+  document.querySelectorAll('[data-move]').forEach((b) => (b.disabled = curNew));
+  renderGenres(); renderCast(); renderYt(); renderPoster(); renderPos();
+  $('ed').classList.remove('hidden'); $('edScrim').classList.remove('hidden');
+  setTimeout(() => $(curNew ? 'fTitle' : 'edClose').focus(), 30);
+}
+function closeEditor() { $('ed').classList.add('hidden'); $('edScrim').classList.add('hidden'); cur = null; }
+$('edClose').onclick = $('edCancel').onclick = $('edScrim').onclick = closeEditor;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('ed').classList.contains('hidden')) closeEditor(); else if (!$('im').classList.contains('hidden')) closeImport(); } });
+
+function renderGenres() {
+  $('fGenres').innerHTML = GENRES.map(([id, n]) => `<button type="button" class="chip${cur.genreIds.includes(id) ? ' on' : ''}" data-g="${id}">${n}</button>`).join('');
+}
+$('fGenres').onclick = (e) => {
+  const b = e.target.closest('[data-g]'); if (!b) return; const id = +b.dataset.g;
+  cur.genreIds = cur.genreIds.includes(id) ? cur.genreIds.filter((g) => g !== id) : [...cur.genreIds, id];
+  renderGenres();
+};
+function renderCast() {
+  if (!cur.cast.length) { $('fCast').innerHTML = '<div class="hint">Abhi koi actor nahi.</div>'; return; }
+  $('fCast').innerHTML = cur.cast.map((c, i) => `<div class="crow"><input class="input" data-c="${i}" data-k="name" value="${esc(c.name)}" placeholder="Actor name"><input class="input" data-c="${i}" data-k="role" value="${esc(c.role)}" placeholder="Role"><button type="button" class="x" data-rm="${i}" aria-label="Remove">✕</button></div>`).join('');
+}
+$('fCast').oninput = (e) => { const i = e.target.dataset.c; if (i != null) cur.cast[+i][e.target.dataset.k] = e.target.value; };
+$('fCast').onclick = (e) => { const i = e.target.dataset.rm; if (i != null) { cur.cast.splice(+i, 1); renderCast(); } };
+$('fCastAdd').onclick = () => { cur.cast.push({ name: '', role: '' }); renderCast(); const ins = $('fCast').querySelectorAll('input[data-k="name"]'); ins[ins.length - 1]?.focus(); };
+
+function renderYt() {
+  const id = ytFrom($('fYt').value);
+  $('ytThumb').style.backgroundImage = id ? `url(https://i.ytimg.com/vi/${id}/mqdefault.jpg)` : '';
+  if (!id) { $('ytInfo').innerHTML = $('fYt').value.trim() ? '<span class="bad">Valid YouTube link nahi mila</span>' : 'Video ID: —'; return; }
+  const dup = movies.find((m) => m.youtubeId === id && m.id !== cur.id);
+  $('ytInfo').innerHTML = `Video ID: <b>${esc(id)}</b><br>` + (dup ? `<span class="warn">⚠ Ye video pehle se "${esc(dup.title)}" mein hai</span><br>` : '<span class="ok">✓ OK</span><br>') + `<a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">YouTube par check karo ↗</a>`;
+}
+$('fYt').oninput = () => { const s = startFrom($('fYt').value); if (s && !$('fStart').value) $('fStart').value = s; renderYt(); };
+
+function renderPoster() {
+  let u = '';
+  if (curPoster && curPoster !== 'clear') u = curPoster.url;
+  else if (curPoster !== 'clear' && cur.poster) u = posterUrl(cur);
+  $('pPrev').style.backgroundImage = u ? `url('${u}')` : '';
+  $('pNone').classList.toggle('hidden', !!u);
+}
+async function takePoster(file) {
+  if (!file || !file.type.startsWith('image/')) return toast('Sirf image file chalegi.');
+  try { const p = await toPoster(file); curPoster = { path: posterPath(cur.id), ...p }; renderPoster(); } catch (e) { toast(e.message); }
+}
+$('pFile').onchange = (e) => takePoster(e.target.files[0]);
+['dragover', 'dragenter'].forEach((ev) => $('pDrop').addEventListener(ev, (e) => { e.preventDefault(); $('pDrop').classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => $('pDrop').addEventListener(ev, () => $('pDrop').classList.remove('over')));
+$('pDrop').addEventListener('drop', (e) => { e.preventDefault(); takePoster(e.dataTransfer.files[0]); });
+$('pClear').onclick = () => { curPoster = 'clear'; renderPoster(); };
+
+$('fPasteGo').onclick = () => {
+  const p = parseTxt($('fPaste').value, '');
+  let n = 0;
+  if (p.youtubeId) { $('fYt').value = p.youtubeId; n++; }
+  if (p.start) $('fStart').value = p.start;
+  if (p.title) { $('fTitle').value = p.title; n++; }
+  if (p.year) $('fYear').value = p.year;
+  if (p.overview) { $('fDesc').value = p.overview; n++; }
+  if (p.cast.length) { cur.cast = p.cast; renderCast(); n++; }
+  if (!cur.genreIds.length && p.overview) { cur.genreIds = guessGenres(p.overview); renderGenres(); }
+  renderYt();
+  $('fPasteMsg').innerHTML = n ? `<span class="ok">✓ ${n} cheezein bhar di — genres check kar lo</span>` : '<span class="bad">Kuch samajh nahi aaya</span>';
+};
+
+function renderPos() {
+  const i = movies.findIndex((m) => m.id === cur.id);
+  $('posLbl').textContent = i >= 0 ? `List mein number ${i + 1} / ${movies.length}` : 'Nayi movie list ke sab se upar aayegi.';
+}
+document.querySelectorAll('[data-move]').forEach((b) => (b.onclick = () => {
+  const i = movies.findIndex((m) => m.id === cur.id); if (i < 0) return;
+  const [m] = movies.splice(i, 1);
+  const to = { top: 0, up: Math.max(0, i - 1), down: Math.min(movies.length, i + 1), bottom: movies.length }[b.dataset.move];
+  movies.splice(to, 0, m); structureDirty = true; updateDirty(); renderPos(); render();
+}));
+
+$('edSave').onclick = () => {
+  const title = $('fTitle').value.trim();
+  const yt = ytFrom($('fYt').value);
+  if (!title) return toast('Movie ka naam likho.');
+  if (!yt) return toast('Valid YouTube link / embed code daalo.');
+  if (!cur.genreIds.length && !confirm('Koi genre select nahi hua. Phir bhi save karein?')) return;
+  Object.assign(cur, {
+    title, year: $('fYear').value.trim(), youtubeId: yt, overview: $('fDesc').value.trim(),
+    cast: cur.cast.map((c) => ({ name: (c.name || '').trim(), role: (c.role || '').trim() })).filter((c) => c.name),
+  });
+  const st = parseInt($('fStart').value, 10); if (st > 0) cur.start = st; else delete cur.start;
+  ['hero', 'blockbuster', 'hidden'].forEach((k, j) => { const v = [$('fHero'), $('fBB'), $('fHidden')][j].checked; if (v) cur[k] = true; else delete cur[k]; });
+  if (curPoster === 'clear') delete cur.poster;
+  else if (curPoster) { pending[curPoster.path] = { b64: curPoster.b64, url: curPoster.url }; cur.poster = curPoster.path; }
+  if (curNew) movies.unshift(cur); else movies[movies.findIndex((m) => m.id === cur.id)] = cur;
+  markDirty(cur.id); closeEditor(); render();
+  toast('Saved — app mein bhejne ke liye "Publish" dabao.');
+};
+$('edDel').onclick = () => {
+  if (!confirm(`"${cur.title}" ko delete karein? (Sirf chhupana ho to "Hidden" tick karo)`)) return;
+  movies = movies.filter((m) => m.id !== cur.id); dirtyIds.delete(cur.id); structureDirty = true; updateDirty(); closeEditor(); render();
+};
+$('bAdd').onclick = () => openEditor(null);
+
+// ---------------- import ----------------
+let imRows = [];
+const norm = (n) => String(n || '').toLowerCase().replace(/#u00a0/g, '').replace(/\.(txt|jpe?g|png|webp)$/i, '').replace(/[^a-z0-9]/g, '');
+function openImport() { imRows = []; renderImport(); $('im').classList.remove('hidden'); $('imScrim').classList.remove('hidden'); }
+function closeImport() { $('im').classList.add('hidden'); $('imScrim').classList.add('hidden'); }
+$('bImport').onclick = openImport;
+$('imClose').onclick = $('imCancel').onclick = $('imScrim').onclick = closeImport;
+$('imFile').onchange = (e) => handleFiles([...e.target.files]);
+['dragover', 'dragenter'].forEach((ev) => $('imDrop').addEventListener(ev, (e) => { e.preventDefault(); $('imDrop').classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => $('imDrop').addEventListener(ev, () => $('imDrop').classList.remove('over')));
+$('imDrop').addEventListener('drop', (e) => { e.preventDefault(); handleFiles([...e.dataTransfer.files]); });
+
+async function handleFiles(files) {
+  const txts = files.filter((f) => /\.txt$/i.test(f.name));
+  const imgs = Object.fromEntries(files.filter((f) => f.type.startsWith('image/')).map((f) => [norm(f.name), f]));
+  if (!txts.length) return toast('Koi .txt file nahi mili.');
+  const seenYt = new Map(movies.map((m) => [m.youtubeId, m.title]));
+  const seenTitle = new Set(movies.map((m) => norm(m.title) + (m.year || '')));
+  const rows = [];
+  for (const f of txts.sort((a, b) => a.name.localeCompare(b.name))) {
+    const p = parseTxt(await f.text(), f.name);
+    if (!p.title) p.title = splitTitle(f.name).title;
+    const row = { file: f.name, ...p, genreIds: guessGenres(p.title + ' ' + p.overview), img: imgs[norm(f.name)] || null, issues: [], on: true };
+    if (!row.youtubeId) { row.issues.push(['r', 'Embed code nahi mila']); row.on = false; }
+    else if (seenYt.has(row.youtubeId)) { row.issues.push(['r', `Same video: ${seenYt.get(row.youtubeId)}`]); row.on = false; }
+    if (seenTitle.has(norm(row.title) + (row.year || ''))) { row.issues.push(['y', 'Ye naam pehle se app mein']); row.on = false; }
+    if (!row.img) row.issues.push(['y', 'Poster nahi mila']);
+    if (!row.overview) row.issues.push(['y', 'Description khali']);
+    if (!row.cast.length) row.issues.push(['y', 'Actors nahi mile']);
+    if (row.youtubeId) seenYt.set(row.youtubeId, row.title);
+    rows.push(row);
+  }
+  const used = new Set(txts.map((f) => norm(f.name)));
+  const orphans = Object.keys(imgs).filter((k) => !used.has(k)).map((k) => imgs[k].name);
+  for (const r of rows) if (r.img) r.thumb = URL.createObjectURL(r.img);
+  imRows = rows; imRows.orphans = orphans; renderImport();
+}
+function renderImport() {
+  if (!imRows.length) { $('imList').innerHTML = ''; $('imSum').textContent = ''; $('imGo').disabled = true; return; }
+  const on = imRows.filter((r) => r.on).length;
+  $('imSum').textContent = `${on} / ${imRows.length} select`;
+  $('imGo').disabled = !on; $('imGo').textContent = `Add ${on} movies`;
+  $('imList').innerHTML = `<table class="itable"><thead><tr><th></th><th></th><th>Movie</th><th class="hide-sm">Genres</th><th>Status</th></tr></thead><tbody>` +
+    imRows.map((r, i) => `<tr><td><input type="checkbox" data-i="${i}" ${r.on ? 'checked' : ''} style="width:18px;height:18px;accent-color:#F20000"></td>
+      <td><div class="ith" style="background-image:url('${r.thumb || (r.youtubeId ? `https://i.ytimg.com/vi/${r.youtubeId}/default.jpg` : '')}')"></div></td>
+      <td><b>${esc(r.title)}</b> <span class="hint">${esc(r.year)}</span><br><span class="hint">${esc(r.youtubeId || '—')} · ${r.cast.length} actors</span></td>
+      <td class="hide-sm hint">${esc(r.genreIds.map((g) => GNAME[g]).join(', '))}</td>
+      <td>${r.issues.length ? r.issues.map(([c, t]) => `<span class="st ${c}">${esc(t)}</span>`).join(' ') : '<span class="st g">Ready</span>'}</td></tr>`).join('') +
+    `</tbody></table>` + (imRows.orphans?.length ? `<p class="hint" style="margin-top:12px">Ye posters kisi .txt se match nahi hue: ${esc(imRows.orphans.join(', '))}</p>` : '') +
+    `<p class="hint">Genres andaze se lagaye hain — add karne ke baad movie khol kar theek kar sakte ho.</p>`;
+}
+$('imList').onchange = (e) => { const i = e.target.dataset.i; if (i != null) { imRows[+i].on = e.target.checked; renderImport(); } };
+$('imGo').onclick = async () => {
+  const sel = imRows.filter((r) => r.on);
+  $('imGo').disabled = true; $('imGo').textContent = 'Adding…';
+  const added = [];
+  for (const r of sel) {
+    const m = { id: newId(), title: r.title, year: r.year, youtubeId: r.youtubeId, genreIds: r.genreIds, overview: r.overview, cast: r.cast, addedAt: new Date().toISOString() };
+    if (r.start) m.start = r.start;
+    if (r.img) { try { const p = await toPoster(r.img); m.poster = posterPath(m.id); pending[m.poster] = p; } catch {} }
+    added.push(m); dirtyIds.add(m.id);
+    await new Promise((res) => setTimeout(res, 2));
+  }
+  movies = [...added, ...movies]; updateDirty(); closeImport(); render();
+  toast(`${added.length} movies add ho gayin — ab "Publish" dabao.`, 4500);
+};
+
+// ---------------- publish (ek hi commit) ----------------
+function prog(t, s, p) { $('ov').classList.remove('hidden'); $('ovT').textContent = t; $('ovS').textContent = s || ''; $('ovB').style.width = `${Math.round((p || 0) * 100)}%`; }
+$('bPublish').onclick = async () => {
+  if (!changes()) return;
+  const bad = movies.filter((m) => !m.title || !/^[A-Za-z0-9_-]{11}$/.test(m.youtubeId || ''));
+  if (bad.length) return toast(`In movies ka YouTube ID ghalat hai: ${bad.map((m) => m.title || m.id).join(', ')}`, 6000);
+  try {
+    prog('Publishing…', 'Check kar raha hoon…', 0.03);
+    const head = await gh(`${R()}/contents/${catPath}?ref=main`);
+    if (head.sha !== remoteSha && !confirm('Catalog kahin aur se badla gaya hai (doosre device se?). Phir bhi apni list publish karein?')) { $('ov').classList.add('hidden'); return; }
+    const ref = await gh(`${R()}/git/ref/heads/main`);
+    const base = await gh(`${R()}/git/commits/${ref.object.sha}`);
+    const used = new Set(movies.map((m) => m.poster).filter(Boolean));
+    const files = Object.entries(pending).filter(([p]) => used.has(p));
+    const tree = [];
+    for (let i = 0; i < files.length; i++) {
+      const [path, f] = files[i];
+      prog('Publishing…', `Poster ${i + 1} / ${files.length} upload ho raha hai`, 0.05 + 0.8 * (i / Math.max(1, files.length)));
+      const b = await gh(`${R()}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: f.b64, encoding: 'base64' }) });
+      tree.push({ path, mode: '100644', type: 'blob', sha: b.sha });
+    }
+    prog('Publishing…', 'Movies list save ho rahi hai', 0.88);
+    const now = new Date().toISOString();
+    const catalog = { app: meta.app || 'NetBliss', version: Date.now(), updatedAt: now, movies };
+    const cb = await gh(`${R()}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: enc(encodeCatalog(catalog)), encoding: 'base64' }) });
+    tree.push({ path: 'catalog.dat', mode: '100644', type: 'blob', sha: cb.sha });
+    if (hasPlain) tree.push({ path: 'catalog.json', mode: '100644', type: 'blob', sha: null }); // purani padhne wali list hata do
+    const nt = await gh(`${R()}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree }) });
+    const n = dirtyIds.size;
+    const nc = await gh(`${R()}/git/commits`, { method: 'POST', body: JSON.stringify({ message: `Admin: ${n} movie change${n === 1 ? '' : 's'} · ${movies.filter((m) => !m.hidden).length} live`, tree: nt.sha, parents: [ref.object.sha] }) });
+    await gh(`${R()}/git/refs/heads/main`, { method: 'PATCH', body: JSON.stringify({ sha: nc.sha }) });
+    prog('Published ✓', 'Done', 1);
+    const fresh = await gh(`${R()}/contents/catalog.dat?ref=main`);
+    remoteSha = fresh.sha; catPath = 'catalog.dat'; hasPlain = false; meta.version = catalog.version; meta.updatedAt = now;
+    dirtyIds.clear(); structureDirty = false; updateDirty(); showApp();
+    setTimeout(() => $('ov').classList.add('hidden'), 500);
+    toast('Published! App mein 5 minute ke andar nazar aa jayega (app band karke kholo ya Home ko neeche kheencho).', 7000);
+  } catch (e) {
+    $('ov').classList.add('hidden');
+    toast('Publish nahi hua: ' + (e.status === 401 ? 'token expire / ghalat' : e.status === 403 || e.status === 404 ? 'token ko is repo mein "Contents: Read and write" ijazat do' : e.message), 8000);
+  }
+};
+
+// ---------------- start ----------------
+(async () => {
+  if (!cfg.token) return showConnect();
+  try { await loadCatalog(); showApp(); }
+  catch (e) { showConnect(e.status === 401 ? 'Token expire ho gaya — naya token daalo.' : 'Catalog load nahi hua: ' + e.message); }
+})();
+})();
+</script>
+</body>
+</html>
