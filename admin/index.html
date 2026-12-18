@@ -179,7 +179,7 @@ main{max-width:1320px;margin:0 auto;padding:18px 16px 80px}
         <button class="btn" id="bImport" title="Drive wali .txt + poster files ek saath daalo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg><span class="lbl">Import files</span></button>
         <button class="btn" id="bAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Add movie</span></button>
-        <button class="btn red" id="bPublish" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg><span class="lbl">Publish</span><span class="badge hidden" id="dirtyN">0</span></button>
+        <button class="btn red" id="bPublish" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg><span class="lbl">Saved ✓</span><span class="badge hidden" id="dirtyN">0</span></button>
         <button class="iconbtn" id="bMenu" title="Disconnect" aria-label="Disconnect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg></button>
       </div>
     </div>
@@ -324,7 +324,10 @@ let hasPlain = false;   // purani plain catalog.json abhi repo mein hai?
 let meta = {};
 const pending = {};     // path -> { b64, url }
 const dirtyIds = new Set();
-let structureDirty = false; // delete / reorder
+const deletedIds = new Set();
+const uploaded = new Set(); // ye posters GitHub par ja chuke
+let structureDirty = false; // reorder
+let publishing = false, publishAgain = false;
 let filter = 'all';
 
 const toast = (msg, ms = 3200) => { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), ms); };
@@ -334,15 +337,64 @@ const posterUrl = (m) => {
   if (pending[m.poster]) return pending[m.poster].url;
   return /^https?:/.test(m.poster) ? m.poster : `${rawBase()}/${m.poster}?v=${meta.version || 1}`;
 };
-const changes = () => dirtyIds.size + (structureDirty ? 1 : 0);
+const changes = () => dirtyIds.size + deletedIds.size + (structureDirty ? 1 : 0);
 const markDirty = (id) => { if (id) dirtyIds.add(id); updateDirty(); };
+let draftT = null;
 function updateDirty() {
   const n = changes();
-  $('bPublish').disabled = n === 0;
-  $('dirtyN').textContent = dirtyIds.size || n;
-  $('dirtyN').classList.toggle('hidden', n === 0);
+  const lbl = $('bPublish').querySelector('.lbl');
+  $('bPublish').disabled = publishing || n === 0;
+  lbl.textContent = publishing ? 'Saving…' : n ? 'Save again' : 'Saved ✓';
+  $('dirtyN').textContent = n;
+  $('dirtyN').classList.toggle('hidden', n === 0 || publishing);
+  if (n) { clearTimeout(draftT); draftT = setTimeout(saveDraft, 300); }
 }
-window.addEventListener('beforeunload', (e) => { if (changes()) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => { if (changes() || publishing) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---- draft: browser band ho jaye to bhi changes mehfooz (IndexedDB) ----
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('netbliss-admin', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function kv(op, val) {
+  try {
+    const db = await idb();
+    return await new Promise((res, rej) => {
+      const st = db.transaction('kv', op === 'get' ? 'readonly' : 'readwrite').objectStore('kv');
+      const q = op === 'get' ? st.get('draft') : op === 'del' ? st.delete('draft') : st.put(val, 'draft');
+      q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+    });
+  } catch { return null; }
+}
+function saveDraft() {
+  if (!changes()) return kv('del');
+  const pend = Object.fromEntries(Object.entries(pending).filter(([p]) => !uploaded.has(p)));
+  return kv('put', {
+    owner: cfg.owner, repo: cfg.repo,
+    dirty: [...dirtyIds].map((id) => movies.find((m) => m.id === id)).filter(Boolean),
+    deleted: [...deletedIds], structureDirty, order: structureDirty ? movies.map((m) => m.id) : null, pending: pend,
+  });
+}
+async function restoreDraft() {
+  const d = await kv('get');
+  if (!d || d.owner !== cfg.owner || d.repo !== cfg.repo) return 0;
+  for (const m of d.dirty || []) {
+    const i = movies.findIndex((x) => x.id === m.id);
+    if (i >= 0) movies[i] = m; else movies.unshift(m);
+    dirtyIds.add(m.id);
+  }
+  for (const id of d.deleted || []) { movies = movies.filter((m) => m.id !== id); deletedIds.add(id); }
+  Object.assign(pending, d.pending || {});
+  if (d.structureDirty && d.order) {
+    const o = new Map(d.order.map((id, i) => [id, i]));
+    movies.sort((a, b) => (o.has(a.id) ? o.get(a.id) : -1) - (o.has(b.id) ? o.get(b.id) : -1));
+    structureDirty = true;
+  }
+  return changes();
+}
 
 // ---------------- GitHub API ----------------
 async function gh(path, opts = {}) {
@@ -410,7 +462,9 @@ async function connect() {
     if (!r.permissions || !r.permissions.push) throw new Error('Is token ke paas repo mein likhne ki ijazat nahi (Contents: Read and write chahiye).');
     await loadCatalog();
     localStorage.setItem(LS, JSON.stringify(cfg));
+    const n = await restoreDraft();
     showApp();
+    if (n) publish();
   } catch (e) {
     $('cErr').textContent = e.status === 401 ? 'Token ghalat ya expire ho gaya.' : e.status === 404 ? 'Repo nahi mila — username / repo naam check karo, aur token ko is repo ki access do.' : (e.message || 'Connect nahi hua.');
   } finally { $('cGo').disabled = false; $('cGo').textContent = 'Connect'; }
@@ -574,7 +628,7 @@ function openEditor(id) {
   $('ed').classList.remove('hidden'); $('edScrim').classList.remove('hidden');
   setTimeout(() => $(curNew ? 'fTitle' : 'edClose').focus(), 30);
 }
-function closeEditor() { $('ed').classList.add('hidden'); $('edScrim').classList.add('hidden'); cur = null; }
+function closeEditor() { $('ed').classList.add('hidden'); $('edScrim').classList.add('hidden'); cur = null; if (changes()) publish(); }
 $('edClose').onclick = $('edCancel').onclick = $('edScrim').onclick = closeEditor;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('ed').classList.contains('hidden')) closeEditor(); else if (!$('im').classList.contains('hidden')) closeImport(); } });
 
@@ -661,11 +715,11 @@ $('edSave').onclick = () => {
   else if (curPoster) { pending[curPoster.path] = { b64: curPoster.b64, url: curPoster.url }; cur.poster = curPoster.path; }
   if (curNew) movies.unshift(cur); else movies[movies.findIndex((m) => m.id === cur.id)] = cur;
   markDirty(cur.id); closeEditor(); render();
-  toast('Saved — app mein bhejne ke liye "Publish" dabao.');
 };
 $('edDel').onclick = () => {
   if (!confirm(`"${cur.title}" ko delete karein? (Sirf chhupana ho to "Hidden" tick karo)`)) return;
-  movies = movies.filter((m) => m.id !== cur.id); dirtyIds.delete(cur.id); structureDirty = true; updateDirty(); closeEditor(); render();
+  const id = cur.id;
+  movies = movies.filter((m) => m.id !== id); dirtyIds.delete(id); deletedIds.add(id); updateDirty(); closeEditor(); render();
 };
 $('bAdd').onclick = () => openEditor(null);
 
@@ -733,56 +787,95 @@ $('imGo').onclick = async () => {
     await new Promise((res) => setTimeout(res, 2));
   }
   movies = [...added, ...movies]; updateDirty(); closeImport(); render();
-  toast(`${added.length} movies add ho gayin — ab "Publish" dabao.`, 4500);
+  publish();
 };
 
 // ---------------- publish (ek hi commit) ----------------
 function prog(t, s, p) { $('ov').classList.remove('hidden'); $('ovT').textContent = t; $('ovS').textContent = s || ''; $('ovB').style.width = `${Math.round((p || 0) * 100)}%`; }
-$('bPublish').onclick = async () => {
+async function fetchRemote() {
+  try { const f = await getFile('catalog.dat'); return { ...f, path: 'catalog.dat', cat: decodeCatalog(f.text) }; }
+  catch (e) { if (e.status !== 404) throw e; }
+  const f = await getFile('catalog.json'); return { ...f, path: 'catalog.json', cat: decodeCatalog(f.text) };
+}
+// GitHub wali latest list + meri changes (Daniyal / Waqas ek saath kaam karein to bhi kisi ka kaam na mite)
+function mergeInto(remote) {
+  const local = new Map(movies.map((m) => [m.id, m]));
+  let out = remote.filter((m) => !deletedIds.has(m.id));
+  const idx = new Map(out.map((m, i) => [m.id, i]));
+  const added = [];
+  for (const id of dirtyIds) {
+    const m = local.get(id); if (!m) continue;
+    if (idx.has(id)) out[idx.get(id)] = m; else added.push(m);
+  }
+  const pos = new Map(movies.map((m, i) => [m.id, i]));
+  added.sort((x, y) => pos.get(x.id) - pos.get(y.id));
+  out = [...added, ...out];
+  if (structureDirty) out.sort((x, y) => (pos.has(x.id) ? pos.get(x.id) : -1) - (pos.has(y.id) ? pos.get(y.id) : -1));
+  return out;
+}
+async function publish() {
   if (!changes()) return;
-  const bad = movies.filter((m) => !m.title || !/^[A-Za-z0-9_-]{11}$/.test(m.youtubeId || ''));
+  if (publishing) { publishAgain = true; return; }
+  const bad = movies.filter((m) => dirtyIds.has(m.id) && (!m.title || !/^[A-Za-z0-9_-]{11}$/.test(m.youtubeId || '')));
   if (bad.length) return toast(`In movies ka YouTube ID ghalat hai: ${bad.map((m) => m.title || m.id).join(', ')}`, 6000);
+  publishing = true; updateDirty();
+  const snapDirty = new Set(dirtyIds), snapDel = new Set(deletedIds), snapStruct = structureDirty;
   try {
-    prog('Publishing…', 'Check kar raha hoon…', 0.03);
-    const head = await gh(`${R()}/contents/${catPath}?ref=main`);
-    if (head.sha !== remoteSha && !confirm('Catalog kahin aur se badla gaya hai (doosre device se?). Phir bhi apni list publish karein?')) { $('ov').classList.add('hidden'); return; }
+    prog('Saving…', 'GitHub se latest list le raha hoon…', 0.03);
+    const remote = await fetchRemote();
+    const merged = mergeInto(Array.isArray(remote.cat.movies) ? remote.cat.movies : []);
     const ref = await gh(`${R()}/git/ref/heads/main`);
     const base = await gh(`${R()}/git/commits/${ref.object.sha}`);
-    const used = new Set(movies.map((m) => m.poster).filter(Boolean));
-    const files = Object.entries(pending).filter(([p]) => used.has(p));
+    const used = new Set(merged.map((m) => m.poster).filter(Boolean));
+    const files = Object.entries(pending).filter(([p]) => used.has(p) && !uploaded.has(p));
     const tree = [];
     for (let i = 0; i < files.length; i++) {
       const [path, f] = files[i];
-      prog('Publishing…', `Poster ${i + 1} / ${files.length} upload ho raha hai`, 0.05 + 0.8 * (i / Math.max(1, files.length)));
-      const b = await gh(`${R()}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: f.b64, encoding: 'base64' }) });
-      tree.push({ path, mode: '100644', type: 'blob', sha: b.sha });
+      prog('Saving…', `Poster ${i + 1} / ${files.length} upload ho raha hai`, 0.05 + 0.8 * (i / Math.max(1, files.length)));
+      const blob = await gh(`${R()}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: f.b64, encoding: 'base64' }) });
+      tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
     }
-    prog('Publishing…', 'Movies list save ho rahi hai', 0.88);
+    prog('Saving…', 'Movies list save ho rahi hai', 0.88);
     const now = new Date().toISOString();
-    const catalog = { app: meta.app || 'NetBliss', version: Date.now(), updatedAt: now, movies };
+    const catalog = { app: remote.cat.app || meta.app || 'NetBliss', version: Date.now(), updatedAt: now, movies: merged };
     const cb = await gh(`${R()}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: enc(encodeCatalog(catalog)), encoding: 'base64' }) });
     tree.push({ path: 'catalog.dat', mode: '100644', type: 'blob', sha: cb.sha });
-    if (hasPlain) tree.push({ path: 'catalog.json', mode: '100644', type: 'blob', sha: null }); // purani padhne wali list hata do
+    if (remote.path === 'catalog.json' || hasPlain) tree.push({ path: 'catalog.json', mode: '100644', type: 'blob', sha: null });
     const nt = await gh(`${R()}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree }) });
-    const n = dirtyIds.size;
-    const nc = await gh(`${R()}/git/commits`, { method: 'POST', body: JSON.stringify({ message: `Admin: ${n} movie change${n === 1 ? '' : 's'} · ${movies.filter((m) => !m.hidden).length} live`, tree: nt.sha, parents: [ref.object.sha] }) });
+    const n = snapDirty.size + snapDel.size;
+    const nc = await gh(`${R()}/git/commits`, { method: 'POST', body: JSON.stringify({ message: `Admin: ${n || 1} change${n === 1 ? '' : 's'} · ${merged.filter((m) => !m.hidden).length} live`, tree: nt.sha, parents: [ref.object.sha] }) });
     await gh(`${R()}/git/refs/heads/main`, { method: 'PATCH', body: JSON.stringify({ sha: nc.sha }) });
-    prog('Published ✓', 'Done', 1);
-    const fresh = await gh(`${R()}/contents/catalog.dat?ref=main`);
-    remoteSha = fresh.sha; catPath = 'catalog.dat'; hasPlain = false; meta.version = catalog.version; meta.updatedAt = now;
-    dirtyIds.clear(); structureDirty = false; updateDirty(); showApp();
-    setTimeout(() => $('ov').classList.add('hidden'), 500);
-    toast('Published! App mein 5 minute ke andar nazar aa jayega (app band karke kholo ya Home ko neeche kheencho).', 7000);
+    files.forEach(([p]) => uploaded.add(p));
+    // jo save ho gaya wo dirty se nikaalo; save ke dauran nayi changes hon to wo rahein
+    snapDirty.forEach((id) => dirtyIds.delete(id));
+    snapDel.forEach((id) => deletedIds.delete(id));
+    if (snapStruct) structureDirty = false;
+    movies = mergeInto(merged);
+    catPath = 'catalog.dat'; hasPlain = false; meta.version = catalog.version; meta.updatedAt = now;
+    try { remoteSha = (await gh(`${R()}/contents/catalog.dat?ref=main`)).sha; } catch {}
+    prog('Saved ✓', 'App mein 5 minute ke andar nazar aa jayega', 1);
+    setTimeout(() => $('ov').classList.add('hidden'), 700);
+    toast('✓ Save ho gaya! App mein 5 minute ke andar nazar aa jayega.', 5000);
+    await saveDraft();
   } catch (e) {
     $('ov').classList.add('hidden');
-    toast('Publish nahi hua: ' + (e.status === 401 ? 'token expire / ghalat' : e.status === 403 || e.status === 404 ? 'token ko is repo mein "Contents: Read and write" ijazat do' : e.message), 8000);
+    toast('⚠ Save nahi hua: ' + (e.status === 401 ? 'token expire / ghalat' : e.status === 403 || e.status === 404 ? 'token ko is repo mein "Contents: Read and write" ijazat do' : (e.message || 'internet check karo')) + ' — changes mehfooz hain, "Save again" dabao.', 9000);
+  } finally {
+    publishing = false; updateDirty(); showApp();
+    if (publishAgain) { publishAgain = false; if (changes()) publish(); }
   }
-};
+}
+$('bPublish').onclick = () => publish();
 
 // ---------------- start ----------------
 (async () => {
   if (!cfg.token) return showConnect();
-  try { await loadCatalog(); showApp(); }
+  try {
+    await loadCatalog();
+    const n = await restoreDraft();
+    showApp();
+    if (n) { toast(`Pichli dafa ki ${n} unsaved changes mil gayin — save ho rahi hain…`, 5000); publish(); }
+  }
   catch (e) { showConnect(e.status === 401 ? 'Token expire ho gaya — naya token daalo.' : 'Catalog load nahi hua: ' + e.message); }
 })();
 })();
