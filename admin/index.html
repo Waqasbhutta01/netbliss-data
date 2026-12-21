@@ -72,6 +72,11 @@ main{max-width:1320px;margin:0 auto;padding:18px 16px 80px}
 .m{cursor:pointer;position:relative;border-radius:12px;outline:none}
 .m .p{aspect-ratio:2/3;border-radius:12px;background:#1C1C1C center/cover no-repeat;position:relative;overflow:hidden;border:1px solid var(--line)}
 .m:hover .p,.m:focus-visible .p{border-color:#555}
+.m .p{background:linear-gradient(100deg,#1A1A1A 30%,#262626 50%,#1A1A1A 70%) #1C1C1C;background-size:300% 100%;animation:shim 1.4s linear infinite}
+.m .p.done{animation:none;background:#1C1C1C}
+.m .p img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.m .p img.ok{opacity:1}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
 .m .t{margin-top:8px;font-size:13.5px;font-weight:500;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .m .y{font-size:12px;color:var(--dim);margin-top:2px}
 .tags{position:absolute;left:6px;top:6px;display:flex;gap:4px;flex-wrap:wrap}
@@ -354,7 +359,7 @@ const rawBase = () => `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo
 const posterUrl = (m) => {
   if (!m.poster) return m.youtubeId ? `https://i.ytimg.com/vi/${m.youtubeId}/hqdefault.jpg` : '';
   if (pending[m.poster]) return pending[m.poster].url;
-  return /^https?:/.test(m.poster) ? m.poster : `${rawBase()}/${m.poster}?v=${meta.version || 1}`;
+  return /^https?:/.test(m.poster) ? m.poster : `${rawBase()}/${m.poster}`; // naam hamesha naya hota hai, is liye browser cache chalta hai
 };
 const changes = () => dirtyIds.size + deletedIds.size + (structureDirty ? 1 : 0);
 const markDirty = (id) => { if (id) dirtyIds.add(id); updateDirty(); };
@@ -533,10 +538,13 @@ function render() {
     const tags = [m.hero ? '<span class="tag">HERO</span>' : '', m.blockbuster ? '<span class="tag bb">BB</span>' : '', m.hidden ? '<span class="tag hid">HIDDEN</span>' : ''].join('');
     const u = posterUrl(m);
     return `<div class="m${m.hidden ? ' isHidden' : ''}" tabindex="0" data-id="${esc(m.id)}">
-      <div class="p" style="background-image:url('${esc(u)}')">${!u ? '<div class="noposter">No poster</div>' : ''}<div class="tags">${tags}</div>${dirtyIds.has(m.id) ? '<i class="dirty" title="Unsaved"></i>' : ''}</div>
+      <div class="p">${u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : '<div class="noposter">No poster</div>'}<div class="tags">${tags}</div>${dirtyIds.has(m.id) ? '<i class="dirty" title="Unsaved"></i>' : ''}</div>
       <div class="t">${esc(m.title)}</div><div class="y">${esc(m.year || '')}${m.genreIds?.length ? ' · ' + esc(m.genreIds.map((g) => GNAME[g]).filter(Boolean).slice(0, 2).join(', ')) : ''}</div></div>`;
   }).join('');
 }
+// poster aa jaye to aahista se dikhao (aur loading wali chamak band)
+$('grid').addEventListener('load', (e) => { if (e.target.tagName === 'IMG') { e.target.classList.add('ok'); e.target.parentNode.classList.add('done'); } }, true);
+$('grid').addEventListener('error', (e) => { if (e.target.tagName === 'IMG') { const m = movies.find((x) => x.id === e.target.closest('[data-id]')?.dataset.id); const yt = m?.youtubeId ? `https://i.ytimg.com/vi/${m.youtubeId}/hqdefault.jpg` : ''; if (yt && e.target.src !== yt) e.target.src = yt; else e.target.parentNode.classList.add('done'); } }, true);
 $('grid').onclick = (e) => { const c = e.target.closest('[data-id]'); if (c) openEditor(c.dataset.id); };
 $('grid').onkeydown = (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-id]'); if (c) openEditor(c.dataset.id); } };
 
